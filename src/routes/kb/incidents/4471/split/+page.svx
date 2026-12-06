@@ -1,0 +1,56 @@
+---
+layout: runbook
+title: '#4471 · three problems, not one'
+owner: support desk
+status: open
+reviewed: 2026-12-06
+signature: v1.eyJzdWIiOiIyNTMxIiwiYXVkIjoiY2hhbGxlbmdlOndoYXQtaXQtc2hvd3MiLCJpYXQiOjE3OTY1ODc2MzEsImV4cCI6MTc5NjY3NDAzMX0.FYu07PChqXUucr7rO7kP3IwkMwhKn7AV9FrZ-7n4jXQ
+---
+
+<script>
+  import ProblemTable from '#lib/kb/ProblemTable.svelte';
+  import CauseTable from '#lib/kb/CauseTable.svelte';
+  import Callout from '#lib/kb/Callout.svelte';
+  import RenderStamp from '#lib/kb/RenderStamp.svelte';
+</script>
+
+[#4471](/kb/incidents/4471) is marked **known: one issue, one fix queued**. Its reports say
+otherwise. Read by what happened to the booking, not by subject line, they hold three problems.
+Each now has a ticket of its own, with its count.
+
+<ProblemTable ticket={4471} repo="swiftpaca/support-kb-4471" />
+
+<Callout kind="warn">
+The queued parser fix closes only the first row. The other two stay broken after it ships.
+</Callout>
+
+## What each one is
+
+**parser.** The shared parser reads every date month first. Every tenant on file writes the day
+first, so a booking on 7 April goes out for 4 July. Any channel.
+
+**hint.** The booking-v3 form prints `MM/DD/YYYY` under its date field. People type what it
+says; the form then reads their date day first. Only the form, only booking-v3 tenants. The
+parser fix does not touch it.
+
+**one-day.** A booking that moves by one day: Tuesday shows as Monday, Lisbon and Toronto get
+different days for the same meeting, an invite arrives before the booking was made. No day/month
+swap does that; it looks like a time-zone or offset bug. The desk already noted these
+(`oneDayMove` in desk notes) but filed them under the parser by tenant.
+
+## Why one ticket hid them
+
+- We merge on subject line ([decision 0001](/kb/decisions/0001-dedupe-by-subject)). The
+  subjects here are all "wrong date": the same words for three bugs.
+- Intake tags come from the reporter's browser, not the tenant. They are a guess.
+- The cause table on the incident page already shows a second cause with no ticket of its own:
+
+<CauseTable ticket={4471} />
+
+## How these numbers are made
+
+`src/lib/kb/problems.ts` over `reports-4471.json`: reports deduplicated by id (the export
+pages overlap), the desk's one-day notes first, then `causes.ts` by tenant and channel. The
+tables rebuild from the data on every render; nothing above is typed in by hand.
+
+<RenderStamp {signature} />
